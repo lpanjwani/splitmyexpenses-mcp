@@ -1,4 +1,5 @@
 import { SME } from "./sme.js";
+import { handleUpload } from "./upload.js";
 import type { Env, Props } from "./types.js";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -28,6 +29,7 @@ class ConsentPage {
 export class AuthHandler {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/upload/")) return handleUpload(request, env.OAUTH_KV);
     if (url.pathname !== "/authorize") return new Response("SplitMyExpenses MCP — connect at /mcp", { status: 200 });
 
     const oauthReq = await env.OAUTH_PROVIDER.parseAuthRequest(new Request(url, { method: "GET" }));

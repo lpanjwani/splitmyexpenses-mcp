@@ -16,7 +16,11 @@ A remote [MCP](https://modelcontextprotocol.io) server that lets Claude (or any 
 | `create_expense` | Create an equal-split expense, or a solo one-person expense. |
 | `update_expense` | Edit fields; amount/participants/payer changes recompute an equal split. |
 | `delete_expense` | Permanently delete (requires `confirm: true`). |
-| `add_attachment` | Attach a base64 receipt (JPEG/PNG/PDF). |
+| `get_presigned_upload_url` | One-hour link to upload up to 50 images/PDFs (25MB each). |
+| `view_upload` | Let the model read an uploaded receipt. |
+| `add_attachment_from_upload` | Attach an uploaded file to an expense. |
+| `add_attachment_from_path` | Returns a `curl` command that uploads a local file (needs a shell). |
+| `add_attachment_from_base64` | Attach a small base64 file directly. |
 | `delete_attachment` | Permanently delete an attachment (requires `confirm: true`; id from `list_expenses`). |
 
 Conventions:
@@ -48,6 +52,7 @@ MCP client ──OAuth──▶ Worker ──▶ AuthHandler (/authorize sign-in
 | `src/index.ts` | Entry: wires `OAuthProvider` (`/mcp`, `/authorize`, `/token`, `/register`). |
 | `src/auth.ts` | `AuthHandler` + `ConsentPage`: sign-in form; verifies credentials by logging in. |
 | `src/mcp.ts` | `SplitMyExpensesMCP`: registers the tools. |
+| `src/upload.ts` | Upload page and encrypted temporary file storage (KV). |
 | `src/sme.ts` | `SME`: groups, friends, expenses, equal-split maths, attachments. |
 | `src/session.ts` | `SmeSession`: cookie jar, XSRF header, one retry on 401/419. |
 | `src/types.ts`, `src/categories.ts` | Shared types; category id map. |
