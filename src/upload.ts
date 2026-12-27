@@ -37,17 +37,23 @@ async function derive(token: string) {
   };
 }
 
-/** Expiry (unix seconds) of a live link; throws if it never existed or has expired. */
-async function expiry(kv: KV, prefix: string) {
-  const exp = Number(await kv.get(prefix));
-  if (!exp) throw new Error("upload link is invalid or expired; get a new one");
-  return exp;
+const ownerId = async (email: string) => hex(await sha(`owner:${email.toLowerCase()}`));
+
+/**
+ * Expiry (unix seconds) of a live link; throws if it never existed or has expired.
+ * With `reader`, also requires that account to be the link's creator. Reading files always passes one.
+ */
+async function expiry(kv: KV, prefix: string, reader?: string) {
+  const link = JSON.parse((await kv.get(prefix)) ?? "null");
+  if (!link?.exp || (reader !== undefined && link.owner !== (await ownerId(reader))))
+    throw new Error("upload link is invalid or expired; get a new one");
+  return link.exp as number;
 }
 
-export async function createUpload(kv: KV) {
+export async function createUpload(kv: KV, owner: string) {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
   const exp = Math.floor(Date.now() / 1000) + TTL;
-  await kv.put((await derive(token)).prefix, String(exp), { expiration: exp });
+  await kv.put((await derive(token)).prefix, JSON.stringify({ exp, owner: await ownerId(owner) }), { expiration: exp });
   return token;
 }
 
@@ -72,15 +78,16 @@ export async function putFile(kv: KV, token: string, n: number, f: Staged) {
 }
 
 /** Slot numbers that hold a file. ponytail: KV list is eventually consistent; a just-uploaded file can lag ~60s. */
-export async function listSlots(kv: KV, token: string) {
+export async function listSlots(kv: KV, token: string, reader?: string) {
   const { prefix } = await derive(token);
-  await expiry(kv, prefix);
+  await expiry(kv, prefix, reader);
   const { keys } = await kv.list({ prefix: `${prefix}:` });
   return keys.map((k) => Number(k.name.split(":").pop())).sort((a, b) => a - b);
 }
 
-export async function getFile(kv: KV, token: string, n: number): Promise<Staged> {
+export async function getFile(kv: KV, token: string, n: number, reader: string): Promise<Staged> {
   const { prefix, key } = await derive(token);
+  await expiry(kv, prefix, reader);
   const raw = await kv.get(`${prefix}:${n}`, "arrayBuffer");
   if (!raw) throw new Error(`no file ${n} on this upload link (or it expired)`);
   const plain = new Uint8Array(
@@ -95,12 +102,33 @@ export async function getFile(kv: KV, token: string, n: number): Promise<Staged>
 const page = (next: number) => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Upload receipts</title><style>body{font:16px system-ui;max-width:420px;margin:8vh auto;padding:0 16px}input,button{width:100%;padding:10px;margin:6px 0;font:inherit;box-sizing:border-box}li{overflow-wrap:anywhere}</style>
 <h2>Upload receipts</h2><p>Up to ${MAX_FILES} images or PDFs, 25MB each. When done, go back to your chat.</p>
-<input id=f type=file multiple accept="image/*,application/pdf"><button id=b>Upload</button><p id=s role=status></p><ul id=l></ul>
+<input id=f type=file multiple accept="image/*,.heic,.heif,application/pdf"><button id=b>Upload</button><p id=s role=status></p><ul id=l></ul>
 <script>
 let next = ${next};
+// HEIC: only some browsers decode it natively; others load a pinned decoder on demand.
+function loadHeic() {
+  return (window.heicLoad ||= new Promise((ok, no) => {
+    const t = document.createElement("script");
+    t.src = "https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js";
+    t.integrity = "sha384-f0j56i/85T2+bZ9Y5sSaw7lvxHImEr3LuncAm2tNkfvJdhfcNBPj7ES//QWvXCYC";
+    t.crossOrigin = "anonymous";
+    t.onload = ok;
+    t.onerror = () => { window.heicLoad = null; t.remove(); no(new Error("could not load the HEIC converter")); };
+    document.head.appendChild(t);
+  }));
+}
+async function decode(file) {
+  try { return await createImageBitmap(file); }
+  catch (e) {
+    if (!/\\.(heic|heif)$/i.test(file.name) && !/hei[cf]/.test(file.type)) throw e;
+    await loadHeic();
+    return createImageBitmap(await HeicTo({ blob: file, type: "image/jpeg", quality: 0.9 }));
+  }
+}
 async function shrink(file) {
-  if (!file.type.startsWith("image/") || file.type === "image/gif") return file;
-  const img = await createImageBitmap(file);
+  // HEIC files often have an empty type, so only the pass-through types are matched here
+  if (file.type === "application/pdf" || file.type === "image/gif") return file;
+  const img = await decode(file);
   const k = Math.min(1, 1600 / Math.max(img.width, img.height));
   if (k === 1 && file.size < 500000 && /jpeg|png|webp/.test(file.type)) return file;
   const c = document.createElement("canvas");
