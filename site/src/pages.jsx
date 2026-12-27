@@ -2,6 +2,21 @@ import { useRef, useState } from "react";
 import { Brand, Footer } from "./shared.jsx";
 import { shrink } from "./shrink.js";
 
+const MARKS = {
+  done: "M7 12.5l3.2 3.2L17 9",
+  failed: "M8.5 8.5l7 7m0-7l-7 7",
+};
+
+/** A tick or cross for a finished file, a spinning ring while it is going. The row text says the same. */
+function Mark({ state }) {
+  return (
+    <svg className={`mark ${state}`} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      {MARKS[state] && <path d={MARKS[state]} />}
+    </svg>
+  );
+}
+
 /** The hero panel of the landing page, holding a heading and one white card. */
 function Panel({ label, title, muted, intro, children }) {
   return (
@@ -75,8 +90,9 @@ export function Upload({ max, next }) {
     const start = rows.length;
     let done = 0;
     for (const [n, file] of files.entries()) {
-      const note = (text) => setRows((all) => Object.assign([...all], { [start + n]: `${file.name}: ${text}` }));
-      note("uploading");
+      const note = (text, state) =>
+        setRows((all) => Object.assign([...all], { [start + n]: { state, text: `${file.name}: ${text}` } }));
+      note("uploading", "busy");
       try {
         const body = await shrink(file);
         // a converted photo is a JPEG: name it one, so nothing downstream takes it for HEIC
@@ -90,9 +106,9 @@ export function Upload({ max, next }) {
         if (!r.ok) throw new Error(await r.text());
         slot.current++;
         done++;
-        note("uploaded");
+        note("uploaded", "done");
       } catch (err) {
-        note(`failed, ${err.message}`);
+        note(`failed, ${err.message}`, "failed");
       }
     }
     setStatus(`${done} of ${files.length} uploaded.`);
@@ -126,7 +142,10 @@ export function Upload({ max, next }) {
         {rows.length > 0 && (
           <ul className="files">
             {rows.map((row, n) => (
-              <li key={n}>{row}</li>
+              <li key={n}>
+                <Mark state={row.state} />
+                <span>{row.text}</span>
+              </li>
             ))}
           </ul>
         )}

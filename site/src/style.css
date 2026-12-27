@@ -511,7 +511,49 @@ footer p {
 .card [role="status"]:empty {
   display: none;
 }
+.mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mark.done {
+  color: #15803d;
+}
+.mark.done circle {
+  fill: currentColor;
+}
+.mark.done path {
+  stroke: #fff;
+  stroke-dasharray: 20;
+  animation: draw 0.4s ease-out;
+}
+.mark.failed {
+  color: #b42318;
+}
+.mark.busy {
+  color: var(--blue);
+  stroke-dasharray: 44 20;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 20;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
 .files li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   padding: 10px 0;
   border-top: 1px solid var(--line);
   font: 13px var(--mono);
