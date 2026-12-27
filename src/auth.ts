@@ -35,7 +35,7 @@ export class AuthHandler {
       return render(
         message,
         "Page not found",
-        { label: "404", heading: "Nothing here.", detail: "Connect your MCP client at /mcp." },
+        { label: "404", heading: "Page not found", detail: "Connect your MCP client at /mcp." },
         { status: 404 },
       );
 

@@ -135,7 +135,7 @@ export async function handleUpload(request: Request, kv: KV): Promise<Response> 
       return render(
         message,
         "Upload link expired",
-        { label: "Upload link", heading: "This link no longer works.", detail },
+        { label: "Upload link", heading: "This link no longer works", detail },
         { status: 400, headers },
       );
     return new Response(detail, { status: 400, headers });

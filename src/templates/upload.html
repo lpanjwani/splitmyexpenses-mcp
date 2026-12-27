@@ -3,12 +3,15 @@
     position: relative;
     display: grid;
     place-content: center;
-    min-height: 200px;
+    min-height: 176px;
     padding: 24px;
     text-align: center;
-    border: 1.5px dashed #0e131133;
-    border-radius: 18px;
+    border: 1.5px dashed #17181740;
+    border-radius: 8px;
     background: var(--tint);
+  }
+  .drop strong {
+    font-weight: 500;
   }
   .drop:focus-within {
     outline: 2px solid var(--accent);
@@ -25,28 +28,29 @@
     list-style: none;
   }
   li {
-    padding: 10px 16px;
-    margin-top: 8px;
-    border-radius: 12px;
-    background: var(--tint);
-    font-size: 14px;
+    padding: 8px 0;
+    border-top: 1.5px dashed #17181740;
+    font: 13px/1.5 var(--mono);
     overflow-wrap: anywhere;
+  }
+  #s:empty,
+  #l:empty {
+    display: none;
   }
 </style>
 <div class="split">
-  <header class="rise">
-    <span class="eyebrow">Private one-hour link</span>
-    <h1>Upload your receipts.</h1>
-    <p class="lede">Up to {{max}} images or PDFs, 25MB each. When done, go back to your chat.</p>
+  <header>
+    <h1>Upload receipts</h1>
+    <p class="lede">Up to {{max}} images or PDFs, 25MB each. This private link lasts one hour. When you are done, go back to your chat.</p>
   </header>
-  <section class="shell rise">
-    <div class="core stack">
+  <section>
+    <div class="card stack">
       <label class="drop">
         <strong id="n">Choose files</strong>
         <span class="fine">or drop them here</span>
         <input id="f" type="file" multiple accept="image/*,.heic,.heif,application/pdf" />
       </label>
-      <button class="btn" id="b" type="button" data-next="{{next}}">Upload<span aria-hidden="true">↑</span></button>
+      <button class="btn" id="b" type="button" data-next="{{next}}">Upload</button>
       <p id="s" role="status"></p>
       <ul id="l"></ul>
     </div>

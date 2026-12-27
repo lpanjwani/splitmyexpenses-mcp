@@ -1,18 +1,17 @@
 <div class="split">
-  <header class="rise">
-    <span class="eyebrow">Authorize access</span>
-    <h1>Connect your account.</h1>
+  <header>
+    <h1>Connect your SplitMyExpenses account</h1>
     <p class="lede"><b>{{client}}</b> ({{host}}) wants to read and edit your expenses.</p>
   </header>
-  <section class="shell rise">
-    <form class="core stack" method="post" action="{{action}}">
-      <h2>Sign in to SplitMyExpenses</h2>
+  <section>
+    <form class="card stack" method="post" action="{{action}}">
+      <h2>Sign in</h2>
       <p role="alert" style="color: #a3261b" {{{hidden}}}>{{error}}</p>
       <label class="field">Email <input name="email" type="email" required autocomplete="username" /></label>
       <label class="field">
         Password <input name="password" type="password" required autocomplete="current-password" />
       </label>
-      <button class="btn">Authorize<span aria-hidden="true">↗</span></button>
+      <button class="btn">Authorize</button>
       <p class="fine">
         Your credentials are stored encrypted and used only to sign in to SplitMyExpenses for you. Google-only
         accounts: set a password in SplitMyExpenses first.
