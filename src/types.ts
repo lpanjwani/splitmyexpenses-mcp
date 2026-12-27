@@ -36,6 +36,7 @@ export type ExpenseEdit = {
   category?: number;
   date?: string;
   amount?: number;
+  currency?: string;
   participants?: number[];
   paid_by?: number;
   owed?: Owed[];

@@ -122,6 +122,7 @@ export class SplitMyExpensesMCP extends McpAgent<Env, unknown, Props> {
         category: id().optional(),
         date: z.string().optional(),
         amount: id().positive().optional(),
+        currency: z.string().optional().describe("ISO code, e.g. AED, USD. Amount stays in minor units of the new currency."),
         participants: z.array(id()).min(1).optional(),
         owed: owedSchema.optional(),
         paid_by: id().optional(),
@@ -142,20 +143,27 @@ export class SplitMyExpensesMCP extends McpAgent<Env, unknown, Props> {
 
     this.tool(
       "add_attachment",
-      "Attach a receipt image/PDF to an expense (base64 content; prefer JPEG/PNG).",
+      "Attach a receipt image/PDF to an expense. Prefer `file_url` (https, publicly fetchable; the server downloads it) over `file_base64`, which is only OK for small files (<~100KB) since it passes through the model.",
       {
         expense_id: id(),
         filename: z.string(),
-        mime_type: z.string().default("image/jpeg"),
-        file_base64: z.string(),
+        mime_type: z.string().optional().describe("Defaults to the URL response type, else image/jpeg"),
+        file_url: z.string().url().startsWith("https://").optional(),
+        file_base64: z.string().optional(),
       },
-      (a) =>
-        this.sme.addAttachment(
-          a.expense_id,
-          Uint8Array.from(atob(a.file_base64), (c) => c.charCodeAt(0)),
-          a.filename,
-          a.mime_type,
-        ),
+      async (a) => {
+        let bytes: Uint8Array,
+          mime = a.mime_type;
+        if (a.file_url) {
+          const r = await fetch(a.file_url);
+          if (!r.ok) throw new Error(`download failed: ${r.status}`);
+          bytes = new Uint8Array(await r.arrayBuffer());
+          mime ??= r.headers.get("content-type")?.split(";")[0];
+        } else if (a.file_base64) {
+          bytes = Uint8Array.from(atob(a.file_base64), (c) => c.charCodeAt(0));
+        } else throw new Error("provide file_url or file_base64");
+        return this.sme.addAttachment(a.expense_id, bytes, a.filename, mime ?? "image/jpeg");
+      },
     );
 
     this.tool(
