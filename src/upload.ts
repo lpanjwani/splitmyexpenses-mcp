@@ -146,7 +146,9 @@ b.onclick = async () => {
     li.textContent = file.name + ": uploading";
     try {
       const body = await shrink(file);
-      const r = await fetch(location.pathname + "/" + next + "?name=" + encodeURIComponent(file.name), {
+      // a converted photo is a JPEG: name it one, so nothing downstream takes it for HEIC
+      const name = body !== file && body.type === "image/jpeg" ? file.name.replace(/\\.[^.]*$/, "") + ".jpg" : file.name;
+      const r = await fetch(location.pathname + "/" + next + "?name=" + encodeURIComponent(name), {
         method: "PUT", headers: { "content-type": body.type }, body,
       });
       if (!r.ok) throw new Error(await r.text());

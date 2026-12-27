@@ -91,7 +91,7 @@ export class SplitMyExpensesMCP extends McpAgent<Env, unknown, Props> {
         const content = f.mime.startsWith("image/")
           ? { type: "image", data, mimeType: f.mime }
           : { type: "resource", resource: { uri: `upload://${a.file}`, mimeType: f.mime, blob: data } };
-        return { content: [{ type: "text", text: `file ${a.file}: ${f.name}` }, content] };
+        return { content: [{ type: "text", text: `file ${a.file}: ${f.name} (${f.mime}, ${f.bytes.length} bytes), content follows` }, content] };
       },
     );
 
