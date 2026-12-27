@@ -27,6 +27,42 @@ const DEMOS = [
   },
 ];
 
+// Keep in step with INSTALL.md.
+const GUIDES = [
+  {
+    name: "Claude Desktop",
+    steps: [
+      "Open Settings, then Connectors, then Add custom connector. This also works on claude.ai.",
+      "Name it SplitMyExpenses, paste the connector address and leave the advanced OAuth fields empty.",
+      "Press Add, then Connect, and sign in.",
+    ],
+    code: URL_MCP,
+  },
+  {
+    name: "Claude Code",
+    steps: ["Run this command.", "In Claude Code, run /mcp, pick splitmyexpenses and choose Authenticate."],
+    code: `claude mcp add --transport http --scope user splitmyexpenses ${URL_MCP}`,
+  },
+  {
+    name: "Gemini CLI",
+    steps: ["Run this command.", "Start gemini, run /mcp auth splitmyexpenses and sign in."],
+    code: `gemini mcp add --transport http --scope user splitmyexpenses ${URL_MCP}`,
+  },
+  {
+    name: "Codex CLI",
+    steps: ["Add this to ~/.codex/config.toml.", "Run codex mcp login splitmyexpenses and sign in."],
+    code: `[mcp_servers.splitmyexpenses]\nurl = "${URL_MCP}"`,
+  },
+  {
+    name: "ChatGPT",
+    steps: [
+      "Open Settings, then Connectors, then Advanced, and turn on Developer mode. Availability depends on your plan.",
+      "Create a connector with the connector address and OAuth authentication.",
+    ],
+    code: URL_MCP,
+  },
+];
+
 const FEATURES = [
   ["Groups and friends", "List your groups with their members, and your friends with balances."],
   ["Expenses", "Create equal or solo expenses, edit the amount, payer or participants, and delete."],
@@ -39,12 +75,12 @@ const STEPS = [
   ["Approve and attach", "Your client proposes the expenses. After you approve, it creates them and attaches the files."],
 ];
 
-function CopyButton({ className, children }) {
+function CopyButton({ className, children, text = URL_MCP }) {
   const [state, setState] = useState("");
   async function copy() {
     try {
-      await navigator.clipboard.writeText(URL_MCP);
-      setState("Address copied");
+      await navigator.clipboard.writeText(text);
+      setState("Copied");
     } catch {
       setState("Copy failed");
     }
@@ -98,6 +134,36 @@ function Demo() {
   );
 }
 
+function Guides() {
+  const [i, setI] = useState(0);
+  const g = GUIDES[i];
+  return (
+    <section className="wrap reveal" id="setup">
+      <Heading eyebrow="Setup" title="Connect your client," muted="then sign in once" />
+      <div className="picker" role="group" aria-label="Client">
+        {GUIDES.map((x, n) => (
+          <button key={x.name} type="button" aria-pressed={n === i} onClick={() => setI(n)}>
+            {x.name}
+          </button>
+        ))}
+      </div>
+      <div className="guide">
+        <ol>
+          {g.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        <div className="snippet">
+          <pre>{g.code}</pre>
+          <CopyButton key={g.name} className="dark" text={g.code}>
+            Copy
+          </CopyButton>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Heading({ eyebrow, title, muted }) {
   return (
     <header className="heading">
@@ -128,6 +194,7 @@ export default function App() {
             SplitMyExpenses <small>MCP</small>
           </a>
           <div className="links">
+            <a href="#setup">Setup</a>
             <a href="#expenses">Expenses</a>
             <a href="#receipts">Receipts</a>
           </div>
@@ -137,7 +204,7 @@ export default function App() {
           <h1>
             Shared expenses, <span>handled from your AI chat</span>
           </h1>
-          <p>An unofficial MCP connector that lets Claude and other clients read and edit your SplitMyExpenses account.</p>
+          <p>An MCP connector that lets Claude and other clients read and edit your SplitMyExpenses account.</p>
           <div className="actions">
             <CopyButton className="light">Copy connector address</CopyButton>
             <a className="btn ghost" href="#receipts">
@@ -150,9 +217,7 @@ export default function App() {
         </div>
       </div>
 
-      <p className="clients wrap">
-        Setup guides for <b>Claude Desktop</b>, <b>Claude Code</b>, <b>Gemini</b> and <b>OpenAI</b>
-      </p>
+      <Guides />
 
       <section className="wrap reveal" id="expenses">
         <Heading eyebrow="Expenses" title="Your whole ledger," muted="one message away" />
@@ -205,7 +270,7 @@ export default function App() {
             <i aria-hidden="true" />
             SplitMyExpenses <small>MCP</small>
           </span>
-          <p>Unofficial connector, not affiliated with SplitMyExpenses.</p>
+          <p>This connector is not affiliated with SplitMyExpenses.</p>
           <a href="https://app.splitmyexpenses.com">Open SplitMyExpenses</a>
         </div>
       </footer>
