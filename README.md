@@ -52,7 +52,8 @@ MCP client ──OAuth──▶ Worker ──▶ AuthHandler (/authorize sign-in
 | `src/index.ts` | Entry: wires `OAuthProvider` (`/mcp`, `/authorize`, `/token`, `/register`). |
 | `src/auth.ts` | `AuthHandler` + `ConsentPage`: sign-in form; verifies credentials by logging in. |
 | `src/mcp.ts` | `SplitMyExpensesMCP`: registers the tools. |
-| `src/upload.ts` | Upload page and encrypted temporary file storage (KV). |
+| `src/upload.ts` | Upload route and encrypted temporary file storage (KV). |
+| `src/render.ts`, `src/templates/` | Page templates (shared `layout.html` plus one per page). |
 | `src/sme.ts` | `SME`: groups, friends, expenses, equal-split maths, attachments. |
 | `src/session.ts` | `SmeSession`: cookie jar, XSRF header, one retry on 401/419. |
 | `src/types.ts`, `src/categories.ts` | Shared types; category id map. |

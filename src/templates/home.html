@@ -1,0 +1,61 @@
+<style>
+  .grid {
+    display: grid;
+    gap: 24px;
+    margin-top: 128px;
+  }
+  @media (min-width: 900px) {
+    .grid {
+      grid-template-columns: repeat(12, 1fr);
+    }
+    .wide {
+      grid-column: span 7;
+    }
+    .narrow {
+      grid-column: span 5;
+    }
+  }
+  .grid p {
+    margin-top: 8px;
+    color: var(--muted);
+  }
+  code {
+    display: block;
+    overflow-wrap: anywhere;
+    font: 14px/1.6 ui-monospace, monospace;
+  }
+</style>
+<div class="split">
+  <header class="rise">
+    <span class="eyebrow">Remote MCP server</span>
+    <h1>Shared expenses, handled in chat.</h1>
+    <p class="lede">Ask Claude, or any MCP client, to read and edit your SplitMyExpenses account.</p>
+  </header>
+  <section class="shell rise">
+    <div class="core stack">
+      <h2>Connect your client</h2>
+      <p class="fine">Add this address as a custom connector, then sign in when asked.</p>
+      <code class="box" id="u">{{url}}</code>
+      <button class="btn" id="c" type="button">
+        <b aria-live="polite">Copy address</b><span aria-hidden="true">↗</span>
+      </button>
+    </div>
+  </section>
+</div>
+<div class="grid">
+  <section class="shell wide">
+    <div class="core">
+      <h2>Log and fix expenses</h2>
+      <p>Browse groups, friends and expenses. Create, edit or delete an expense, and record a payment.</p>
+    </div>
+  </section>
+  <section class="shell narrow">
+    <div class="core">
+      <h2>Attach receipts</h2>
+      <p>Upload up to 50 photos or PDFs through a one-hour link, then have the model read and attach them.</p>
+    </div>
+  </section>
+</div>
+<script>
+  c.onclick = () => navigator.clipboard.writeText(u.textContent).then(() => (c.firstElementChild.textContent = "Copied"));
+</script>

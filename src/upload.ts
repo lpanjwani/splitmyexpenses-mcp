@@ -1,5 +1,8 @@
 // Receipt staging: the user uploads files through a capability link, then MCP tools read and attach them.
 // The token is the only secret: KV holds its hash as the key name and files encrypted with a key derived from it.
+import { render } from "./render.js";
+import message from "./templates/message.html";
+import upload from "./templates/upload.html";
 import type { Env } from "./types.js";
 
 export const MAX_FILES = 50;
@@ -98,71 +101,6 @@ export async function getFile(kv: KV, token: string, n: number, reader: string):
   return { ...head, bytes: plain.subarray(2 + len) };
 }
 
-// Photos are shrunk in the browser so the model can read them; PDFs and GIFs go as they are.
-const page = (next: number) => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Upload receipts</title><style>body{font:16px system-ui;max-width:420px;margin:8vh auto;padding:0 16px}input,button{width:100%;padding:10px;margin:6px 0;font:inherit;box-sizing:border-box}li{overflow-wrap:anywhere}</style>
-<h2>Upload receipts</h2><p>Up to ${MAX_FILES} images or PDFs, 25MB each. When done, go back to your chat.</p>
-<input id=f type=file multiple accept="image/*,.heic,.heif,application/pdf"><button id=b>Upload</button><p id=s role=status></p><ul id=l></ul>
-<script>
-let next = ${next};
-// HEIC: only some browsers decode it natively; others load a pinned decoder on demand.
-function loadHeic() {
-  return (window.heicLoad ||= new Promise((ok, no) => {
-    const t = document.createElement("script");
-    t.src = "https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js";
-    t.integrity = "sha384-f0j56i/85T2+bZ9Y5sSaw7lvxHImEr3LuncAm2tNkfvJdhfcNBPj7ES//QWvXCYC";
-    t.crossOrigin = "anonymous";
-    t.onload = ok;
-    t.onerror = () => { window.heicLoad = null; t.remove(); no(new Error("could not load the HEIC converter")); };
-    document.head.appendChild(t);
-  }));
-}
-async function decode(file) {
-  try { return await createImageBitmap(file); }
-  catch (e) {
-    if (!/\\.(heic|heif)$/i.test(file.name) && !/hei[cf]/.test(file.type)) throw e;
-    await loadHeic();
-    return createImageBitmap(await HeicTo({ blob: file, type: "image/jpeg", quality: 0.9 }));
-  }
-}
-async function shrink(file) {
-  // HEIC files often have an empty type, so only the pass-through types are matched here
-  if (file.type === "application/pdf" || file.type === "image/gif") return file;
-  const img = await decode(file);
-  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
-  if (k === 1 && file.size < 500000 && /jpeg|png|webp/.test(file.type)) return file;
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  const x = c.getContext("2d");
-  x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
-  return new Promise((ok, no) => c.toBlob((o) => (o ? ok(o) : no(new Error("could not convert"))), "image/jpeg", 0.85));
-}
-b.onclick = async () => {
-  b.disabled = true;
-  let done = 0;
-  const files = [...f.files];
-  for (const file of files) {
-    const li = l.appendChild(document.createElement("li"));
-    li.textContent = file.name + ": uploading";
-    try {
-      const body = await shrink(file);
-      // a converted photo is a JPEG: name it one, so nothing downstream takes it for HEIC
-      const name = body !== file && body.type === "image/jpeg" ? file.name.replace(/\\.[^.]*$/, "") + ".jpg" : file.name;
-      const r = await fetch(location.pathname + "/" + next + "?name=" + encodeURIComponent(name), {
-        method: "PUT", headers: { "content-type": body.type }, body,
-      });
-      if (!r.ok) throw new Error(await r.text());
-      next++; done++;
-      li.textContent = file.name + ": uploaded";
-    } catch (e) {
-      li.textContent = file.name + ": failed, " + e.message;
-    }
-  }
-  s.textContent = done + " of " + files.length + " uploaded.";
-  f.value = ""; b.disabled = false;
-};
-</script>`;
-
 const headers = {
   "cache-control": "no-store",
   "referrer-policy": "no-referrer",
@@ -179,7 +117,7 @@ export async function handleUpload(request: Request, kv: KV): Promise<Response> 
   try {
     if (request.method === "GET" && slot === undefined) {
       const next = ((await listSlots(kv, token)).at(-1) ?? -1) + 1;
-      return new Response(page(next), { headers: { ...headers, "content-type": "text/html;charset=utf-8" } });
+      return render(upload, "Upload receipts", { max: String(MAX_FILES), next: String(next) }, { headers });
     }
     if (request.method !== "PUT" || slot === undefined)
       return new Response("method not allowed", { status: 405, headers });
@@ -191,6 +129,15 @@ export async function handleUpload(request: Request, kv: KV): Promise<Response> 
     });
     return new Response("ok", { headers });
   } catch (e) {
-    return new Response((e as Error).message, { status: 400, headers });
+    const detail = (e as Error).message;
+    // the page's script and curl read PUT errors as text; only a browser visit gets the page
+    if (request.method === "GET")
+      return render(
+        message,
+        "Upload link expired",
+        { label: "Upload link", heading: "This link no longer works.", detail },
+        { status: 400, headers },
+      );
+    return new Response(detail, { status: 400, headers });
   }
 }
