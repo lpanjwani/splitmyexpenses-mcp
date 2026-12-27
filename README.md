@@ -49,6 +49,7 @@ MCP client ──OAuth──▶ Worker ──▶ AuthHandler (/authorize sign-in
 
 | File | Role |
 |---|---|
+| `site/` | Landing page at `/` (Vite + React), built on deploy and served as static assets. |
 | `src/index.ts` | Entry: wires `OAuthProvider` (`/mcp`, `/authorize`, `/token`, `/register`). |
 | `src/auth.ts` | `AuthHandler` + `ConsentPage`: sign-in form; verifies credentials by logging in. |
 | `src/mcp.ts` | `SplitMyExpensesMCP`: registers the tools. |

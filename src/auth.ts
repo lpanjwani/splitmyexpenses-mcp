@@ -1,7 +1,6 @@
 import { SME } from "./sme.js";
 import { handleUpload } from "./upload.js";
 import { render } from "./render.js";
-import home from "./templates/home.html";
 import message from "./templates/message.html";
 import signin from "./templates/signin.html";
 import type { Env, Props } from "./types.js";
@@ -30,7 +29,6 @@ export class AuthHandler {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/upload/")) return handleUpload(request, env.OAUTH_KV);
-    if (url.pathname === "/") return render(home, "SplitMyExpenses MCP", { url: `${url.origin}/mcp` });
     if (url.pathname !== "/authorize")
       return render(
         message,
