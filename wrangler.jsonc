@@ -1,9 +1,9 @@
 {
   "name": "splitmyexpenses-mcp",
   "main": "src/index.ts",
-  // the landing page: built from site/ and served at "/"; other paths fall through to the Worker
+  // the React front end (site/). "/" is served as a static asset; the Worker serves the same app, with data, elsewhere
   "build": { "command": "npm run build:site" },
-  "assets": { "directory": "site/dist" },
+  "assets": { "directory": "site/dist", "binding": "ASSETS" },
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
   "vars": { "PUBLIC_URL": "https://splitmyexpenses-mcp.lavesh.workers.dev" },

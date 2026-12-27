@@ -43,4 +43,4 @@ export type ExpenseEdit = {
 };
 
 export type Props = { email: string; password: string }; // encrypted at rest by workers-oauth-provider (keyed to the token)
-export type Env = { MCP_OBJECT: DurableObjectNamespace; OAUTH_KV: KVNamespace; OAUTH_PROVIDER: OAuthHelpers; PUBLIC_URL: string };
+export type Env = { MCP_OBJECT: DurableObjectNamespace; OAUTH_KV: KVNamespace; OAUTH_PROVIDER: OAuthHelpers; PUBLIC_URL: string; ASSETS: Fetcher };

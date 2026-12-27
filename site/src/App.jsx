@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Brand, Footer } from "./shared.jsx";
 
 const URL_MCP = "https://splitmyexpenses-mcp.lavesh.workers.dev/mcp";
 
@@ -189,10 +190,7 @@ export default function App() {
     <>
       <div className="hero">
         <nav className="wrap">
-          <a className="brand" href="#top">
-            <i aria-hidden="true" />
-            SplitMyExpenses <small>MCP</small>
-          </a>
+          <Brand href="#top" />
           <div className="links">
             <a href="#setup">Setup</a>
             <a href="#expenses">Expenses</a>
@@ -264,16 +262,7 @@ export default function App() {
         </div>
       </section>
 
-      <footer>
-        <div className="wrap">
-          <span className="brand">
-            <i aria-hidden="true" />
-            SplitMyExpenses <small>MCP</small>
-          </span>
-          <p>This connector is not affiliated with SplitMyExpenses.</p>
-          <a href="https://app.splitmyexpenses.com">Open SplitMyExpenses</a>
-        </div>
-      </footer>
+      <Footer />
     </>
   );
 }

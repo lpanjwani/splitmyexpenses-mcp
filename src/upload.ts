@@ -1,8 +1,6 @@
 // Receipt staging: the user uploads files through a capability link, then MCP tools read and attach them.
 // The token is the only secret: KV holds its hash as the key name and files encrypted with a key derived from it.
 import { render } from "./render.js";
-import message from "./templates/message.html";
-import upload from "./templates/upload.html";
 import type { Env } from "./types.js";
 
 export const MAX_FILES = 50;
@@ -109,7 +107,8 @@ const headers = {
 };
 
 /** GET /upload/<token> shows the form; PUT /upload/<token>/<n>?name= stores one file (raw body). */
-export async function handleUpload(request: Request, kv: KV): Promise<Response> {
+export async function handleUpload(request: Request, env: Env): Promise<Response> {
+  const kv = env.OAUTH_KV;
   const url = new URL(request.url);
   const m = url.pathname.match(/^\/upload\/([0-9a-f]{64})(?:\/(\d{1,2}))?$/);
   if (!m) return new Response("not found", { status: 404, headers });
@@ -117,7 +116,7 @@ export async function handleUpload(request: Request, kv: KV): Promise<Response> 
   try {
     if (request.method === "GET" && slot === undefined) {
       const next = ((await listSlots(kv, token)).at(-1) ?? -1) + 1;
-      return render(upload, "Upload receipts", { max: String(MAX_FILES), next: String(next) }, { headers });
+      return render(env.ASSETS, request, { page: "upload", max: MAX_FILES, next }, { headers });
     }
     if (request.method !== "PUT" || slot === undefined)
       return new Response("method not allowed", { status: 405, headers });
@@ -133,9 +132,9 @@ export async function handleUpload(request: Request, kv: KV): Promise<Response> 
     // the page's script and curl read PUT errors as text; only a browser visit gets the page
     if (request.method === "GET")
       return render(
-        message,
-        "Upload link expired",
-        { label: "Upload link", heading: "This link no longer works", detail },
+        env.ASSETS,
+        request,
+        { page: "message", label: "Upload link", heading: "This link no longer works", detail },
         { status: 400, headers },
       );
     return new Response(detail, { status: 400, headers });
